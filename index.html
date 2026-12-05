@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 6;
+const VERSAO = 7;
 const APP = typeof window !== 'undefined' && !!window.Android;
 const WEB = !APP;
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
@@ -86,7 +86,15 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isF
 const fmtN = (v, d=0) => Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d, maximumFractionDigits:d});
 const fmtD = s => s ? s.split('-').reverse().join('/') : '';
 const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
-const semanaDe = s => Math.min(5, Math.ceil(+s.slice(8,10)/7));
+/* A semana vai de domingo a sábado (23:59) e cada mês começa um ciclo novo no dia 1. */
+function semanasDoMes(m){
+  const [y, mo] = m.split('-').map(Number), ult = new Date(y, mo, 0).getDate(), out = [], p2 = n => String(n).padStart(2,'0');
+  for(let d = 1; d <= ult; ){ const f = Math.min(ult, d + 6 - new Date(y, mo-1, d).getDay()); out.push({n: out.length + 1, ini: m + '-' + p2(d), fim: m + '-' + p2(f)}); d = f + 1; }
+  return out;
+}
+const semanaObj = s => semanasDoMes(s.slice(0,7)).find(w => s >= w.ini && s <= w.fim);
+const semanaDe = s => semanaObj(s).n;
+const textoSemana = s => { const w = semanaObj(s); return `<b>${w.n}ª semana de ${nomeMes(s.slice(0,7))}</b> · ${fmtD(w.ini).slice(0,5)}${w.ini === w.fim ? '' : ' a ' + fmtD(w.fim).slice(0,5)}`; };
 const nomeMes = m => { const [y,mm] = m.split('-'); return MESES[+mm-1] + ' de ' + y; };
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -298,7 +306,7 @@ function meusDoMes(m){ return S.envios.filter(e => e.celula === S.celula && e.da
 function vigentes(m){ const porSem = {}; meusDoMes(m).sort((a,b) => a.enviadoEm.localeCompare(b.enviadoEm)).forEach(e => porSem[e.semana] = e); return porSem; }
 
 function vLancar(){
-  const d = hoje(); SEM ||= semanaDe(d);
+  const d = hoje(); SEM = semanaDe(d);
   return `
   <div class="card">
     <p class="cel">${esc(S.celula)}</p>
@@ -308,7 +316,7 @@ function vLancar(){
     <label class="f" for="fData">${REAL ? 'Data da reunião' : 'Data (dia em que a célula aconteceria)'}</label>
     <input type="date" id="fData" value="${d}" max="${d}">
     <label class="f">Semana do mês</label>
-    <div class="sem" id="fSem">${[1,2,3,4,5].map(s => `<button type="button" data-s="${s}" class="${s===SEM?'on':''}">${s}ª</button>`).join('')}</div>
+    <div class="notice" id="fSem" style="margin:4px 0 0"><span id="fSemTxt">${textoSemana(d)}</span><br><span class="hint">A semana vai de domingo a sábado e o mês começa uma contagem nova no dia 1. Ela é escolhida pela data.</span></div>
     <div id="avisoSem"></div>
     ${REAL ? '' : `<label class="f" for="fMotivo">Por que a célula não foi realizada?</label>
     <textarea id="fMotivo" rows="5" maxlength="800" placeholder="Explique com detalhes o motivo (mínimo de 100 caracteres)"></textarea>
@@ -374,12 +382,12 @@ function ligarForm(){
     const m = fd.value.slice(0,7), v = vigentes(m)[SEM];
     document.getElementById('avisoSem').innerHTML = v ? `<div class="notice" style="margin:10px 0 0">A ${SEM}ª semana de ${nomeMes(m)} já foi lançada (${v.arreg} na arregimentação). Se enviar de novo, o novo lançamento substitui o anterior.</div>` : '';
   };
-  document.querySelectorAll('#fSem button').forEach(b => b.onclick = () => { SEM = +b.dataset.s; document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', x === b)); aviso(); });
-  fd.onchange = () => { if(fd.value){ SEM = semanaDe(fd.value); document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', +x.dataset.s === SEM)); } aviso(); };
+  fd.onchange = () => { if(fd.value){ SEM = semanaDe(fd.value); document.getElementById('fSemTxt').innerHTML = textoSemana(fd.value); } aviso(); };
   aviso();
 }
 function enviarNaoRealizada(){
   const data = document.getElementById('fData').value, motivo = document.getElementById('fMotivo').value.trim();
+  if(data) SEM = semanaDe(data);
   if(!data) return toast('Escolha a data');
   if(data > hoje()) return toast('A data não pode ser no futuro');
   if(motivo.length < 100) return toast(`O motivo precisa ter no mínimo 100 caracteres (faltam ${100 - motivo.length})`);
@@ -392,6 +400,7 @@ function enviarNaoRealizada(){
 }
 function enviar(){
   const data = document.getElementById('fData').value, arreg = document.getElementById('fArreg').value;
+  if(data) SEM = semanaDe(data);
   if(!data) return toast('Escolha a data da reunião');
   if(data > hoje()) return toast('A data não pode ser no futuro');
   if(arreg === '') return toast('Preencha a arregimentação');
