@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 4;
+const VERSAO = 5;
 const APP = typeof window !== 'undefined' && !!window.Android;
 const WEB = !APP;
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
@@ -123,8 +123,9 @@ async function abrir(chaveBytes, entrada){
     return JSON.parse(new TextDecoder().decode(pt));
   }catch(e){ return null; }
 }
+let ACESSO_ST = null;
 async function carregarAcessoWeb(){
-  try{ const r = await fetch('acesso.json?t=' + Date.now(), {cache: 'no-store'}); if(r.ok){ const j = await r.json(); S.acesso = j.entradas || []; guardar(); } }catch(e){}
+  try{ const r = await fetch('acesso.json?t=' + Date.now(), {cache: 'no-store'}); ACESSO_ST = r.status; if(r.ok){ const j = await r.json(); S.acesso = j.entradas || []; guardar(); } }catch(e){ ACESSO_ST = 0; }
   return S.acesso;
 }
 
@@ -228,7 +229,8 @@ function vAcesso(){
   <h2>Bem-vindo, líder!</h2>
   <p class="sub">Digite o código de acesso que a coordenação te enviou. O app identifica a sua célula automaticamente. Você só faz isso uma vez.</p>
   ${APP && !token() ? `<div class="notice">Este app está sem conexão configurada. Fale com a coordenação para receber a versão correta.</div>` : ''}
-  ${(WEB ? !S.acesso : !S.lista) ? `<div class="notice">Conecte o celular à internet na primeira vez e toque em ⟳ para o app conhecer as células.</div>` : ''}
+  ${WEB && !S.acesso && ACESSO_ST === 404 ? `<div class="notice">A coordenação ainda não liberou os acessos dos líderes neste app. Tente de novo mais tarde (toque em ⟳).</div>`
+    : (WEB ? !S.acesso : !S.lista) ? `<div class="notice">Conecte o celular à internet na primeira vez e toque em ⟳ para o app conhecer as células.</div>` : ''}
   ${WEB && !instalado() ? dicaInstalar() : ''}
   <div class="card">
     <label class="f" for="cod">Código de acesso</label>
