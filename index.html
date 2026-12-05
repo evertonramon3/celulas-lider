@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 5;
+const VERSAO = 6;
 const APP = typeof window !== 'undefined' && !!window.Android;
 const WEB = !APP;
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
@@ -182,7 +182,7 @@ async function sincronizar(manual){
         e.foto = caminhoFoto; delete e.fotoDados; guardar();
       }
       const caminho = `envios/${base}.json`;
-      const corpo = {id: e.id, celula: e.celula, rede: e.rede, prova: e.prova, mes: e.mes, semana: e.semana, data: e.data, arreg: e.arreg, visit: e.visit, conv: e.conv, pd: e.pd, obs: e.obs, foto: e.foto || null, enviadoEm: e.enviadoEm, app: e.app};
+      const corpo = {id: e.id, celula: e.celula, rede: e.rede, prova: e.prova, mes: e.mes, semana: e.semana, data: e.data, arreg: e.arreg, visit: e.visit, conv: e.conv, pd: e.pd, obs: e.obs, foto: e.foto || null, realizada: e.realizada !== false, enviadoEm: e.enviadoEm, app: e.app};
       const r = await gh(REPO_ENVIOS, caminho, {method: 'PUT', body: {message: `Envio ${e.celula} · ${e.semana}ª semana`, content: b64e(JSON.stringify(corpo, null, 1))}});
       if(r.ok || r.status === 422){ e.enviado = new Date().toISOString(); guardar(); }
       else throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'O app não tem acesso ao servidor. Fale com a coordenação.' : 'Erro ao enviar (' + r.status + ')');
@@ -303,11 +303,18 @@ function vLancar(){
   <div class="card">
     <p class="cel">${esc(S.celula)}</p>
     <p class="hint" style="margin:2px 0 0">Lance os dados da reunião desta semana.</p>
-    <label class="f" for="fData">Data da reunião</label>
+    <label class="f">A célula aconteceu nesta semana?</label>
+    <div class="sem" id="fReal"><button type="button" data-r="1" class="${REAL ? 'on' : ''}">Sim, aconteceu</button><button type="button" data-r="0" class="${REAL ? '' : 'on'}" style="${REAL ? '' : 'background:var(--mag);border-color:var(--mag)'}">Não realizei</button></div>
+    <label class="f" for="fData">${REAL ? 'Data da reunião' : 'Data (dia em que a célula aconteceria)'}</label>
     <input type="date" id="fData" value="${d}" max="${d}">
     <label class="f">Semana do mês</label>
     <div class="sem" id="fSem">${[1,2,3,4,5].map(s => `<button type="button" data-s="${s}" class="${s===SEM?'on':''}">${s}ª</button>`).join('')}</div>
     <div id="avisoSem"></div>
+    ${REAL ? '' : `<label class="f" for="fMotivo">Por que a célula não foi realizada?</label>
+    <textarea id="fMotivo" rows="5" maxlength="800" placeholder="Explique com detalhes o motivo (mínimo de 100 caracteres)"></textarea>
+    <div class="hint" id="cont" style="text-align:right">0 / 100 caracteres</div>
+    <button class="btn" style="background:var(--mag)" onclick="enviarNaoRealizada()">Enviar justificativa</button>`}
+    <div id="blocoReal" style="${REAL ? '' : 'display:none'}">
     <div class="row">
       <div><label class="f" for="fArreg">Arregimentação</label><input type="number" inputmode="numeric" min="0" id="fArreg" placeholder="0"></div>
       <div><label class="f" for="fVisit">Visitantes</label><input type="number" inputmode="numeric" min="0" id="fVisit" placeholder="0"></div>
@@ -322,11 +329,13 @@ function vLancar(){
     <label class="f" for="fObs">Observação (opcional)</label>
     <textarea id="fObs" rows="2" maxlength="300"></textarea>
     <button class="btn" onclick="enviar()">Enviar lançamento</button>
+    </div>
     <p class="hint" style="text-align:center;margin:10px 0 0">Sem internet? Pode enviar: fica guardado e vai sozinho quando conectar.</p>
   </div>
   <button class="btn sec" onclick="sair()">Sair desta célula</button>`;
 }
 let FOTO = null; // dataURL JPEG já reduzida
+let REAL = true; // a célula aconteceu?
 function desenharFoto(){
   const b = document.getElementById('fotoBox'); if(!b) return;
   b.innerHTML = FOTO ? `<img src="${FOTO}" alt="Foto da reunião"><button type="button" class="btn sec sm" onclick="document.getElementById('fFoto').click()">Trocar foto</button> <button type="button" class="btn sec sm" onclick="FOTO=null;desenharFoto()">Remover</button>`
@@ -351,6 +360,9 @@ function reduzirFoto(arquivo){
   });
 }
 function ligarForm(){
+  document.querySelectorAll('#fReal button').forEach(b => b.onclick = () => { REAL = b.dataset.r === '1'; desenhar(); });
+  const mot = document.getElementById('fMotivo');
+  if(mot){ const c = () => { const n = mot.value.trim().length; const el = document.getElementById('cont'); el.textContent = n + ' / 100 caracteres'; el.style.color = n >= 100 ? 'var(--ok)' : 'var(--mute)'; }; mot.oninput = c; c(); }
   desenharFoto();
   document.getElementById('fFoto').onchange = async ev => {
     const f = ev.target.files && ev.target.files[0]; if(!f) return;
@@ -365,6 +377,18 @@ function ligarForm(){
   document.querySelectorAll('#fSem button').forEach(b => b.onclick = () => { SEM = +b.dataset.s; document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', x === b)); aviso(); });
   fd.onchange = () => { if(fd.value){ SEM = semanaDe(fd.value); document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', +x.dataset.s === SEM)); } aviso(); };
   aviso();
+}
+function enviarNaoRealizada(){
+  const data = document.getElementById('fData').value, motivo = document.getElementById('fMotivo').value.trim();
+  if(!data) return toast('Escolha a data');
+  if(data > hoje()) return toast('A data não pode ser no futuro');
+  if(motivo.length < 100) return toast(`O motivo precisa ter no mínimo 100 caracteres (faltam ${100 - motivo.length})`);
+  const e = {id: uid(), celula: S.celula, rede: S.rede, prova: S.prova, mes: data.slice(0,7), semana: SEM, data, realizada: false,
+    arreg: 0, visit: 0, conv: 0, pd: 0, obs: motivo, enviadoEm: new Date().toISOString(), app: VERSAO, temFoto: false};
+  if(!confirm(`Confirma que a célula ${S.celula} NÃO foi realizada na ${SEM}ª semana (${fmtD(data)})?\n\nMotivo: ${motivo.slice(0, 160)}${motivo.length > 160 ? '…' : ''}`)) return;
+  S.envios.push(e); guardar(); REAL = true;
+  toast(navigator.onLine ? 'Justificativa salva. Enviando…' : 'Justificativa salva. Será enviada quando houver internet.');
+  MES = data.slice(0,7); VIEW = 'meus'; desenhar(); sincronizar();
 }
 function enviar(){
   const data = document.getElementById('fData').value, arreg = document.getElementById('fArreg').value;
@@ -385,7 +409,7 @@ function enviar(){
   MES = data.slice(0,7); VIEW = 'meus'; desenhar(); sincronizar();
 }
 function vMeus(){
-  const v = vigentes(MES), semanas = Object.keys(v).map(Number).sort();
+  const v = vigentes(MES), semanas = Object.keys(v).map(Number).sort().filter(k => v[k].realizada !== false);
   const arreg = semanas.reduce((s,k) => s + v[k].arreg, 0);
   const todos = meusDoMes(MES).sort((a,b) => b.enviadoEm.localeCompare(a.enviadoEm));
   const [y, mm] = MES.split('-').map(Number);
@@ -404,7 +428,7 @@ function vMeus(){
   <div class="card">
     ${todos.length ? todos.map(e => { const atual = v[e.semana] === e; return `<div class="item" style="${atual ? '' : 'opacity:.5'}">
       <div class="wk">${e.semana}ª</div>
-      <div class="grow"><b>${fmtD(e.data)}</b> · ${e.arreg} na arregimentação${e.temFoto ? ' · 📷' : ''}<br><span class="hint">${e.visit} visitante(s) · ${e.conv} conversão(ões) · R$ ${fmtN(e.pd,2)}${atual ? '' : ' · substituído'}</span></div>
+      <div class="grow">${e.realizada === false ? `<b>${fmtD(e.data)}</b> · <span style="color:var(--mag);font-weight:700">Não realizada</span><br><span class="hint">${esc(e.obs.slice(0, 90))}${e.obs.length > 90 ? '…' : ''}${atual ? '' : ' · substituído'}</span>` : `<b>${fmtD(e.data)}</b> · ${e.arreg} na arregimentação${e.temFoto ? ' · 📷' : ''}<br><span class="hint">${e.visit} visitante(s) · ${e.conv} conversão(ões) · R$ ${fmtN(e.pd,2)}${atual ? '' : ' · substituído'}</span>`}</div>
       ${e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
   </div>
   <p class="hint">A média é a arregimentação do mês ÷ 4. Para entrar no ranking, a célula precisa de média 7 ou mais. Elite e pontuação são definidos pela coordenação.</p>`;
