@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Células Líder</title>
+<meta name="theme-color" content="#1f5fb8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Células Líder">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<style>
+:root{--pri:#1f5fb8;--pri-2:#163f80;--pri-soft:#e6effc;--mag:#b0175f;--ink:#1f1a24;--mute:#6b6472;--line:#e7e3ec;--bg:#f5f4f8;--ok:#1f8a4c;--ok-soft:#e3f4ea;--warn:#b26a00;--warn-soft:#fff3dc;--bad:#c62828;--bad-soft:#fde8e8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+header{background:linear-gradient(135deg,var(--pri),var(--pri-2));color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 0}
+.top{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px;flex:none}
+.top h1{font-size:18px;margin:0}
+.top small{display:block;opacity:.85;font-size:13px}
+.grow{flex:1}
+.atu{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:21px;display:grid;place-items:center;flex:none}
+.atu.gira{animation:gira .9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.st{margin-top:10px;font-size:13px;opacity:.95}
+.st i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+nav{display:flex;gap:4px;margin-top:12px}
+nav button{flex:1;background:transparent;border:0;color:#fff;opacity:.8;font:inherit;font-weight:650;padding:11px 8px;border-radius:12px 12px 0 0}
+nav button.on{background:var(--bg);color:var(--pri);opacity:1}
+main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+h2{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:14.5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label.f{display:block;font-size:13px;font-weight:650;color:var(--mute);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;font:inherit;font-size:17px;border:1px solid #d9d3e0;border-radius:12px;padding:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border-color:var(--pri)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:700;font-size:17px;background:var(--pri);color:#fff;margin-top:16px}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin:0}
+.sem{display:flex;gap:6px}
+.sem button{flex:1;border:1px solid #d9d3e0;background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:700;color:var(--mute)}
+.sem button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi .l{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.3px}
+.kpi .v{font-size:24px;font-weight:750}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.wk{width:46px;height:46px;border-radius:12px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800;flex:none}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-pend{background:var(--warn-soft);color:var(--warn)}
+.notice{background:var(--warn-soft);color:#6b4500;border-radius:12px;padding:12px 14px;font-size:14.5px;margin-bottom:14px}
+.erro{background:var(--bad-soft);color:var(--bad);border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:12px}
+.hint{font-size:13px;color:var(--mute)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#22202a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.cel{font-size:22px;font-weight:800;margin:0}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+.foto-box{border:2px dashed #c9d6ee;border-radius:14px;padding:14px;text-align:center;background:#f8fbff}
+.foto-box img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto 10px}
+.foto-box .btn{margin-top:6px}
+</style>
+</head>
+<body>
+<header id="hd"></header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<script>
+const VERSAO = 4;
+const APP = typeof window !== 'undefined' && !!window.Android;
+const WEB = !APP;
+const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
+const REPO_CODIGO = 'evertonramon3/celulas-graciloko';
+const KEY = 'celulas_lider_v1';
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+let S = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
+S.envios ||= []; S.lista ||= null;
+function guardar(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const fmtN = (v, d=0) => Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtD = s => s ? s.split('-').reverse().join('/') : '';
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const semanaDe = s => Math.min(5, Math.ceil(+s.slice(8,10)/7));
+const nomeMes = m => { const [y,mm] = m.split('-'); return MESES[+mm-1] + ' de ' + y; };
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 2600); }
+
+/* ---------- acesso ao GitHub ---------- */
+const token = () => { try{ return APP ? ((Android.tokenDados && Android.tokenDados()) || '') : (S.tokenWeb || ''); }catch(e){ return ''; } };
+const tokenLeitura = () => { try{ return (APP && Android.tokenLeitura) ? Android.tokenLeitura() : ''; }catch(e){ return ''; } };
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+async function gh(repo, caminho, opts = {}){
+  return fetch('https://api.github.com/repos/' + repo + '/contents/' + encodeURI(caminho) + (opts.method ? '' : '?t=' + Date.now()), {
+    method: opts.method || 'GET', cache: 'no-store',
+    headers: Object.assign({'Authorization': 'Bearer ' + (repo === REPO_CODIGO ? tokenLeitura() : token()), 'Accept': opts.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json'}, opts.body ? {'Content-Type': 'application/json'} : {}),
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+}
+async function provaDe(codigo, sal){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(codigo).trim().toUpperCase()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(sal), iterations: 120000}, k, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+
+/* ---------- acesso do web app (iPhone): dados criptografados com o código do líder ---------- */
+const b64bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bytesb64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+async function chaveDe(codigo, sal){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(codigo).trim().toUpperCase()), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(sal + '|web'), iterations: 200000}, k, 256));
+}
+async function abrir(chaveBytes, entrada){
+  try{
+    const k = await crypto.subtle.importKey('raw', chaveBytes, 'AES-GCM', false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64bytes(entrada.iv)}, k, b64bytes(entrada.cx));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(e){ return null; }
+}
+async function carregarAcessoWeb(){
+  try{ const r = await fetch('acesso.json?t=' + Date.now(), {cache: 'no-store'}); if(r.ok){ const j = await r.json(); S.acesso = j.entradas || []; guardar(); } }catch(e){}
+  return S.acesso;
+}
+
+/* ---------- estado de sincronização ---------- */
+let EST = {s: 'ok', msg: ''};
+function statusHtml(){
+  const pend = S.envios.filter(e => !e.enviado).length;
+  if(!token()) return WEB ? '<i style="background:#cfc8d3"></i>Entre com o seu código' : '<i style="background:#ff8a80"></i>App sem conexão configurada';
+  if(!navigator.onLine) return `<i style="background:#ffb74d"></i>Sem internet${pend ? ' · ' + pend + ' aguardando envio' : ' · tudo salvo no celular'}`;
+  if(EST.s === 'vai') return '<i style="background:#80d8ff"></i>Enviando…';
+  if(EST.s === 'erro') return '<i style="background:#ff8a80"></i>' + esc(EST.msg || 'Erro ao enviar');
+  return pend ? `<i style="background:#ffb74d"></i>${pend} aguardando envio` : '<i style="background:#69f0ae"></i>Tudo enviado' + (S.ultimo ? ' · ' + new Date(S.ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '');
+}
+async function carregarLista(){
+  if(WEB){
+    if(!navigator.onLine) return S.lista;
+    const ent = await carregarAcessoWeb();
+    if(S.celula && S.chaveWeb && ent){
+      let ok = null; const ch = b64bytes(S.chaveWeb);
+      for(const e of ent){ const d = await abrir(ch, e); if(d && d.nome === S.celula){ ok = d; break; } }
+      S.lista = [{nome: S.celula, rede: S.rede, ativa: !!ok, prova: ok ? ok.prova : null}];
+      if(ok && ok.token) S.tokenWeb = ok.token;
+      guardar();
+    } else S.lista = S.lista || [];
+    return S.lista;
+  }
+  if(!token() || !navigator.onLine) return S.lista;
+  try{
+    const r = await gh(REPO_ENVIOS, 'config/celulas.json', {raw: true});
+    if(r.ok){ const j = JSON.parse(await r.text()); S.lista = j.celulas || []; guardar(); }
+  }catch(e){}
+  return S.lista;
+}
+let ocupado = false;
+async function sincronizar(manual){
+  if(WEB && !S.celula){ if(navigator.onLine) await carregarAcessoWeb(); desenhar(); return; }
+  if(ocupado || !token() || !navigator.onLine){ desenhar(); return; }
+  ocupado = true; EST = {s: 'vai'}; desenharTopo();
+  try{
+    const lista = await carregarLista();
+    if(S.celula && lista){
+      const c = lista.find(x => x.nome === S.celula);
+      if(!c || !c.ativa || c.prova !== S.prova){
+        const nome = S.celula; S.celula = null; S.prova = null; S.chaveWeb = null; S.tokenWeb = null; guardar();
+        alert(c && c.ativa ? `O código de acesso da célula ${nome} foi trocado pela coordenação. Entre de novo com o código novo.` : `A célula ${nome} não está mais ativa. Fale com a coordenação.`);
+      }
+    }
+    for(const e of S.envios.filter(x => !x.enviado && x.prova === S.prova && x.celula === S.celula)){
+      const base = `${slug(e.celula)}/${e.data.slice(0,7)}-s${e.semana}-${e.id}`;
+      if(e.fotoDados){
+        const caminhoFoto = `fotos/${base}.jpg`;
+        const rf = await gh(REPO_ENVIOS, caminhoFoto, {method: 'PUT', body: {message: `Foto ${e.celula} · ${e.semana}ª semana`, content: e.fotoDados}});
+        if(!(rf.ok || rf.status === 422)) throw new Error(rf.status === 404 || rf.status === 401 || rf.status === 403 ? 'O app não tem acesso ao servidor. Fale com a coordenação.' : 'Erro ao enviar a foto (' + rf.status + ')');
+        e.foto = caminhoFoto; delete e.fotoDados; guardar();
+      }
+      const caminho = `envios/${base}.json`;
+      const corpo = {id: e.id, celula: e.celula, rede: e.rede, prova: e.prova, mes: e.mes, semana: e.semana, data: e.data, arreg: e.arreg, visit: e.visit, conv: e.conv, pd: e.pd, obs: e.obs, foto: e.foto || null, enviadoEm: e.enviadoEm, app: e.app};
+      const r = await gh(REPO_ENVIOS, caminho, {method: 'PUT', body: {message: `Envio ${e.celula} · ${e.semana}ª semana`, content: b64e(JSON.stringify(corpo, null, 1))}});
+      if(r.ok || r.status === 422){ e.enviado = new Date().toISOString(); guardar(); }
+      else throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'O app não tem acesso ao servidor. Fale com a coordenação.' : 'Erro ao enviar (' + r.status + ')');
+    }
+    S.ultimo = Date.now(); guardar(); EST = {s: 'ok'};
+    if(manual) toast('Tudo em dia');
+    verificarAtualizacao(manual);
+  }catch(e){ EST = {s: 'erro', msg: e.message}; }
+  finally{ ocupado = false; desenhar(); }
+}
+let _verif = 0;
+async function verificarAtualizacao(forcar){
+  if(!forcar && Date.now() - _verif < 5*60*1000) return; _verif = Date.now();
+  if(WEB){ try{ if(location.protocol === 'https:' && navigator.serviceWorker){ const r = await navigator.serviceWorker.getRegistration(); if(r) r.update(); } }catch(e){} return; }
+  if(!(APP && Android.atualizarPlataforma) || !tokenLeitura()) return;
+  try{
+    const r = await gh(REPO_CODIGO, 'lider/versao.txt', {raw: true}); if(!r.ok) return;
+    const nova = parseInt((await r.text()).trim(), 10); if(!(nova > VERSAO)) return;
+    const h = await gh(REPO_CODIGO, 'app/src/lider/assets/index.html', {raw: true}); if(!h.ok) return;
+    const html = await h.text(); if(html.indexOf('const VERSAO = ' + nova + ';') < 0) return;
+    guardar(); Android.atualizarPlataforma(html);
+  }catch(e){}
+}
+
+/* ---------- telas ---------- */
+let VIEW = 'lancar', SEM = null, MES = hoje().slice(0,7);
+function desenharTopo(){
+  const hd = document.getElementById('hd');
+  hd.innerHTML = `<div class="top"><div class="logo">✦</div><div class="grow"><h1>Células Líder</h1><small>${S.celula ? esc(S.celula) + ' · ' + esc(S.rede||'') : 'Lançamento semanal da célula'}</small></div><button class="atu" id="btnAtu" onclick="atualizar()" aria-label="Atualizar">⟳</button></div>
+  <div class="st">${statusHtml()}</div>
+  ${S.celula ? `<nav><button class="${VIEW==='lancar'?'on':''}" onclick="ir('lancar')">Lançar</button><button class="${VIEW==='meus'?'on':''}" onclick="ir('meus')">Meus lançamentos</button></nav>` : '<div style="height:14px"></div>'}`;
+}
+function desenhar(){
+  desenharTopo();
+  document.getElementById('app').innerHTML = !S.celula ? vAcesso() : VIEW === 'meus' ? vMeus() : vLancar();
+  if(S.celula && VIEW === 'lancar') ligarForm();
+}
+function ir(v){ VIEW = v; desenhar(); window.scrollTo(0,0); }
+async function atualizar(){ const b = document.getElementById('btnAtu'); if(b) b.classList.add('gira'); _verif = 0; await sincronizar(true); }
+
+function vAcesso(){
+  const comCodigo = (S.lista || []).filter(c => c.ativa && c.prova).length;
+  return `
+  <h2>Bem-vindo, líder!</h2>
+  <p class="sub">Digite o código de acesso que a coordenação te enviou. O app identifica a sua célula automaticamente. Você só faz isso uma vez.</p>
+  ${APP && !token() ? `<div class="notice">Este app está sem conexão configurada. Fale com a coordenação para receber a versão correta.</div>` : ''}
+  ${(WEB ? !S.acesso : !S.lista) ? `<div class="notice">Conecte o celular à internet na primeira vez e toque em ⟳ para o app conhecer as células.</div>` : ''}
+  ${WEB && !instalado() ? dicaInstalar() : ''}
+  <div class="card">
+    <label class="f" for="cod">Código de acesso</label>
+    <input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Ex.: K7M2Q9" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:22px;text-align:center" oninput="aoDigitarCodigo()">
+    <div id="achou" style="margin-top:12px"></div>
+    <button class="btn" id="btnEntrar" onclick="entrar()">Entrar</button>
+  </div>
+  ${!WEB && S.lista && !comCodigo ? '<p class="hint">Nenhuma célula liberada ainda. A coordenação precisa gerar os códigos dos líderes.</p>' : ''}`;
+}
+let ACHADA = null, _busca = 0, _tBusca = null;
+async function identificar(cod){
+  cod = String(cod || '').trim().toUpperCase();
+  if(cod.length < 6) return null;
+  if(WEB){
+    for(const e of (S.acesso || [])){
+      const ch = await chaveDe(cod, e.sal); const d = await abrir(ch, e);
+      if(d && d.nome){ return {c: {nome: d.nome, rede: d.rede, ativa: true}, prova: d.prova, token: d.token, chave: bytesb64(ch)}; }
+    }
+    return null;
+  }
+  for(const c of (S.lista || []).filter(x => x.ativa && x.prova && x.sal)){
+    if(await provaDe(cod, c.sal) === c.prova) return {c, prova: c.prova};
+  }
+  return null;
+}
+function aoDigitarCodigo(){
+  ACHADA = null;
+  const el = document.getElementById('achou'), cod = document.getElementById('cod').value.trim();
+  clearTimeout(_tBusca);
+  if(cod.length < 6){ el.innerHTML = ''; return; }
+  el.innerHTML = '<p class="hint" style="text-align:center">Procurando a sua célula…</p>';
+  const n = ++_busca;
+  _tBusca = setTimeout(async () => {
+    const r = await identificar(cod);
+    if(n !== _busca) return;
+    ACHADA = r;
+    el.innerHTML = r
+      ? `<div style="background:var(--ok-soft);border-radius:12px;padding:14px;text-align:center"><div class="hint" style="color:var(--ok);font-weight:700">✓ Célula encontrada</div><div style="font-size:22px;font-weight:800;margin-top:2px">${esc(r.c.nome)}</div><div class="hint">${esc(r.c.rede)}</div></div>`
+      : ((WEB ? S.acesso : S.lista) ? '<div class="erro" style="text-align:center">Código não encontrado. Confira com a coordenação.</div>' : '<div class="erro">O app ainda não conhece as células. Conecte à internet e toque em ⟳.</div>');
+  }, 350);
+}
+async function entrar(){
+  const cod = document.getElementById('cod').value.trim().toUpperCase();
+  const el = document.getElementById('achou');
+  if(cod.length < 6){ el.innerHTML = '<div class="erro">Digite o código completo.</div>'; return; }
+  if(WEB ? !S.acesso : !S.lista){ if(WEB) await carregarAcessoWeb(); else await carregarLista(); }
+  let r = ACHADA;
+  if(!r){ el.innerHTML = '<p class="hint" style="text-align:center">Procurando a sua célula…</p>'; r = await identificar(cod); }
+  if(!r){ el.innerHTML = '<div class="erro" style="text-align:center">Código não encontrado. Confira com a coordenação.</div>'; return; }
+  S.celula = r.c.nome; S.rede = r.c.rede; S.prova = r.prova;
+  if(WEB){ S.tokenWeb = r.token; S.chaveWeb = r.chave; S.lista = [{nome: r.c.nome, rede: r.c.rede, ativa: true, prova: r.prova}]; }
+  guardar();
+  toast('Pronto! Agora é só lançar as reuniões da ' + r.c.nome); VIEW = 'lancar'; desenhar();
+}
+function sair(){ if(!confirm('Sair desta célula neste celular? Lançamentos que ainda não foram enviados continuam guardados.')) return; S.celula = null; S.prova = null; S.chaveWeb = null; S.tokenWeb = null; guardar(); desenhar(); }
+function instalado(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+function dicaInstalar(){
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return `<div class="card" style="background:#f3f7ff;border-color:#c9d6ee"><b>📲 Instale na tela de início</b><p class="hint" style="margin:6px 0 0">${ios
+    ? 'No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e depois em <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone <b>Células Líder</b>.'
+    : 'No Chrome, toque nos <b>três pontinhos</b> e em <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Depois abra pelo ícone <b>Células Líder</b>.'}</p></div>`;
+}
+
+function meusDoMes(m){ return S.envios.filter(e => e.celula === S.celula && e.data.slice(0,7) === m); }
+function vigentes(m){ const porSem = {}; meusDoMes(m).sort((a,b) => a.enviadoEm.localeCompare(b.enviadoEm)).forEach(e => porSem[e.semana] = e); return porSem; }
+
+function vLancar(){
+  const d = hoje(); SEM ||= semanaDe(d);
+  return `
+  <div class="card">
+    <p class="cel">${esc(S.celula)}</p>
+    <p class="hint" style="margin:2px 0 0">Lance os dados da reunião desta semana.</p>
+    <label class="f" for="fData">Data da reunião</label>
+    <input type="date" id="fData" value="${d}" max="${d}">
+    <label class="f">Semana do mês</label>
+    <div class="sem" id="fSem">${[1,2,3,4,5].map(s => `<button type="button" data-s="${s}" class="${s===SEM?'on':''}">${s}ª</button>`).join('')}</div>
+    <div id="avisoSem"></div>
+    <div class="row">
+      <div><label class="f" for="fArreg">Arregimentação</label><input type="number" inputmode="numeric" min="0" id="fArreg" placeholder="0"></div>
+      <div><label class="f" for="fVisit">Visitantes</label><input type="number" inputmode="numeric" min="0" id="fVisit" placeholder="0"></div>
+    </div>
+    <div class="row">
+      <div><label class="f" for="fConv">Conversões</label><input type="number" inputmode="numeric" min="0" id="fConv" placeholder="0"></div>
+      <div><label class="f" for="fPD">Parceiro de Deus (R$)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="fPD" placeholder="0,00"></div>
+    </div>
+    <label class="f">Foto da reunião</label>
+    <div class="foto-box" id="fotoBox"></div>
+    <input type="file" id="fFoto" accept="image/*" style="display:none">
+    <label class="f" for="fObs">Observação (opcional)</label>
+    <textarea id="fObs" rows="2" maxlength="300"></textarea>
+    <button class="btn" onclick="enviar()">Enviar lançamento</button>
+    <p class="hint" style="text-align:center;margin:10px 0 0">Sem internet? Pode enviar: fica guardado e vai sozinho quando conectar.</p>
+  </div>
+  <button class="btn sec" onclick="sair()">Sair desta célula</button>`;
+}
+let FOTO = null; // dataURL JPEG já reduzida
+function desenharFoto(){
+  const b = document.getElementById('fotoBox'); if(!b) return;
+  b.innerHTML = FOTO ? `<img src="${FOTO}" alt="Foto da reunião"><button type="button" class="btn sec sm" onclick="document.getElementById('fFoto').click()">Trocar foto</button> <button type="button" class="btn sec sm" onclick="FOTO=null;desenharFoto()">Remover</button>`
+    : `<div style="font-size:34px">📷</div><div class="hint" style="margin:4px 0 2px">Tire uma foto da célula reunida. Ela ajuda a coordenação a conferir a arregimentação.</div><button type="button" class="btn sm" onclick="document.getElementById('fFoto').click()">Tirar ou escolher foto</button>`;
+}
+function reduzirFoto(arquivo){
+  return new Promise((ok, falha) => {
+    const fr = new FileReader();
+    fr.onerror = () => falha(new Error('não foi possível ler a foto'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => falha(new Error('formato de foto não suportado'));
+      img.onload = () => {
+        const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(arquivo);
+  });
+}
+function ligarForm(){
+  desenharFoto();
+  document.getElementById('fFoto').onchange = async ev => {
+    const f = ev.target.files && ev.target.files[0]; if(!f) return;
+    try{ FOTO = await reduzirFoto(f); desenharFoto(); }catch(e){ toast('Não deu para usar esta foto: ' + e.message); }
+    ev.target.value = '';
+  };
+  const fd = document.getElementById('fData');
+  const aviso = () => {
+    const m = fd.value.slice(0,7), v = vigentes(m)[SEM];
+    document.getElementById('avisoSem').innerHTML = v ? `<div class="notice" style="margin:10px 0 0">A ${SEM}ª semana de ${nomeMes(m)} já foi lançada (${v.arreg} na arregimentação). Se enviar de novo, o novo lançamento substitui o anterior.</div>` : '';
+  };
+  document.querySelectorAll('#fSem button').forEach(b => b.onclick = () => { SEM = +b.dataset.s; document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', x === b)); aviso(); });
+  fd.onchange = () => { if(fd.value){ SEM = semanaDe(fd.value); document.querySelectorAll('#fSem button').forEach(x => x.classList.toggle('on', +x.dataset.s === SEM)); } aviso(); };
+  aviso();
+}
+function enviar(){
+  const data = document.getElementById('fData').value, arreg = document.getElementById('fArreg').value;
+  if(!data) return toast('Escolha a data da reunião');
+  if(data > hoje()) return toast('A data não pode ser no futuro');
+  if(arreg === '') return toast('Preencha a arregimentação');
+  if(!FOTO && !confirm('Enviar sem a foto da reunião? A coordenação usa a foto para conferir a arregimentação.')) return;
+  const e = {id: uid(), celula: S.celula, rede: S.rede, prova: S.prova, mes: data.slice(0,7), semana: SEM, data,
+    arreg: num(arreg), visit: num(document.getElementById('fVisit').value), conv: num(document.getElementById('fConv').value),
+    pd: num(document.getElementById('fPD').value), obs: document.getElementById('fObs').value.trim(), enviadoEm: new Date().toISOString(), app: VERSAO,
+    temFoto: !!FOTO, fotoDados: FOTO ? FOTO.split(',')[1] : null};
+  if(!confirm(`Confirma o lançamento?\n\n${S.celula} · ${SEM}ª semana (${fmtD(data)})\nArregimentação: ${e.arreg}\nVisitantes: ${e.visit} · Conversões: ${e.conv}\nParceiro de Deus: R$ ${fmtN(e.pd,2)}\nFoto: ${FOTO ? 'sim' : 'não'}`)) return;
+  S.envios.push(e);
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(x){ S.envios.pop(); return alert('O celular está sem espaço para guardar a foto até enviar. Conecte à internet para enviar os lançamentos pendentes, ou tente uma foto menor.'); }
+  FOTO = null;
+  toast(navigator.onLine ? 'Lançamento salvo. Enviando…' : 'Lançamento salvo. Será enviado quando houver internet.');
+  MES = data.slice(0,7); VIEW = 'meus'; desenhar(); sincronizar();
+}
+function vMeus(){
+  const v = vigentes(MES), semanas = Object.keys(v).map(Number).sort();
+  const arreg = semanas.reduce((s,k) => s + v[k].arreg, 0);
+  const todos = meusDoMes(MES).sort((a,b) => b.enviadoEm.localeCompare(a.enviadoEm));
+  const [y, mm] = MES.split('-').map(Number);
+  const ant = (mm===1 ? (y-1)+'-12' : y+'-'+String(mm-1).padStart(2,'0')), prox = (mm===12 ? (y+1)+'-01' : y+'-'+String(mm+1).padStart(2,'0'));
+  return `
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    <button class="btn sec sm" onclick="MES='${ant}';desenhar()">‹</button>
+    <h2 style="flex:1;text-align:center;margin:0">${nomeMes(MES).charAt(0).toUpperCase() + nomeMes(MES).slice(1)}</h2>
+    <button class="btn sec sm" onclick="MES='${prox}';desenhar()" ${prox > hoje().slice(0,7) ? 'disabled style="opacity:.4"' : ''}>›</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">Arregimentação</div><div class="v">${arreg}</div></div>
+    <div class="kpi"><div class="l">Média semanal</div><div class="v" style="color:${arreg/4 >= 7 ? 'var(--ok)' : 'var(--ink)'}">${fmtN(arreg/4,1)}</div></div>
+    <div class="kpi"><div class="l">Reuniões</div><div class="v">${semanas.length}</div></div>
+  </div>
+  <div class="card">
+    ${todos.length ? todos.map(e => { const atual = v[e.semana] === e; return `<div class="item" style="${atual ? '' : 'opacity:.5'}">
+      <div class="wk">${e.semana}ª</div>
+      <div class="grow"><b>${fmtD(e.data)}</b> · ${e.arreg} na arregimentação${e.temFoto ? ' · 📷' : ''}<br><span class="hint">${e.visit} visitante(s) · ${e.conv} conversão(ões) · R$ ${fmtN(e.pd,2)}${atual ? '' : ' · substituído'}</span></div>
+      ${e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
+  </div>
+  <p class="hint">A média é a arregimentação do mês ÷ 4. Para entrar no ranking, a célula precisa de média 7 ou mais. Elite e pontuação são definidos pela coordenação.</p>`;
+}
+
+/* ---------- início ---------- */
+window.addEventListener('online', () => sincronizar());
+window.addEventListener('offline', () => desenharTopo());
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sincronizar(); });
+setInterval(() => { if(document.visibilityState === 'visible' && S.envios.some(e => !e.enviado)) sincronizar(); }, 30000);
+if(WEB && 'serviceWorker' in navigator && location.protocol === 'https:'){ navigator.serviceWorker.register('sw.js').catch(() => {}); }
+desenhar();
+sincronizar();
+</script>
+</body>
+</html>
