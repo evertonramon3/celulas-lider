@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 7;
+const VERSAO = 8;
 const APP = typeof window !== 'undefined' && !!window.Android;
 const WEB = !APP;
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
@@ -167,6 +167,22 @@ async function carregarLista(){
   }catch(e){}
   return S.lista;
 }
+/* registra que o líder acessou o app (1 vez por dia): é o que libera a cobrança automática no WhatsApp */
+async function registrarAcesso(){
+  if(!S.celula || !S.prova || !token() || !navigator.onLine) return;
+  const dia = hoje(), marca = S.celula + '|' + S.prova + '|' + dia;
+  if(S.acessoMarca === marca) return;
+  try{
+    const caminho = 'acessos/' + slug(S.celula) + '.json';
+    let sha, antes = {};
+    const g = await gh(REPO_ENVIOS, caminho);
+    if(g.status === 200){ const j = await g.json(); sha = j.sha; try{ antes = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g, ''))))); }catch(e){} }
+    const agora = new Date().toISOString();
+    const corpo = {celula: S.celula, rede: S.rede, prova: S.prova, primeiroAcesso: (antes.prova === S.prova && antes.primeiroAcesso) || agora, ultimoAcesso: agora, app: WEB ? 'web' : 'android', versao: VERSAO};
+    const r = await gh(REPO_ENVIOS, caminho, {method: 'PUT', body: Object.assign({message: 'Acesso ' + S.celula, content: b64e(JSON.stringify(corpo, null, 1))}, sha ? {sha} : {})});
+    if(r.ok){ S.acessoMarca = marca; guardar(); }
+  }catch(e){}
+}
 let ocupado = false;
 async function sincronizar(manual){
   if(WEB && !S.celula){ if(navigator.onLine) await carregarAcessoWeb(); desenhar(); return; }
@@ -195,6 +211,7 @@ async function sincronizar(manual){
       if(r.ok || r.status === 422){ e.enviado = new Date().toISOString(); guardar(); }
       else throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'O app não tem acesso ao servidor. Fale com a coordenação.' : 'Erro ao enviar (' + r.status + ')');
     }
+    await registrarAcesso();
     S.ultimo = Date.now(); guardar(); EST = {s: 'ok'};
     if(manual) toast('Tudo em dia');
     verificarAtualizacao(manual);
@@ -290,8 +307,9 @@ async function entrar(){
   if(!r){ el.innerHTML = '<div class="erro" style="text-align:center">Código não encontrado. Confira com a coordenação.</div>'; return; }
   S.celula = r.c.nome; S.rede = r.c.rede; S.prova = r.prova;
   if(WEB){ S.tokenWeb = r.token; S.chaveWeb = r.chave; S.lista = [{nome: r.c.nome, rede: r.c.rede, ativa: true, prova: r.prova}]; }
-  guardar();
+  S.acessoMarca = null; guardar();
   toast('Pronto! Agora é só lançar as reuniões da ' + r.c.nome); VIEW = 'lancar'; desenhar();
+  registrarAcesso();
 }
 function sair(){ if(!confirm('Sair desta célula neste celular? Lançamentos que ainda não foram enviados continuam guardados.')) return; S.celula = null; S.prova = null; S.chaveWeb = null; S.tokenWeb = null; guardar(); desenhar(); }
 function instalado(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
