@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 11;
+const VERSAO = 12;
 const APP = typeof window !== 'undefined' && !!window.Android;
 /* O app Android público não traz nenhuma chave dentro: entra pelo código, como o site (acesso.json criptografado). */
 const TOK_APP = (() => { try{ return (APP && Android.tokenDados && Android.tokenDados()) || ''; }catch(e){ return ''; } })();
@@ -187,6 +187,36 @@ async function registrarAcesso(){
     if(r.ok){ S.acessoMarca = marca; guardar(); }
   }catch(e){}
 }
+/* Histórico na nuvem: traz para este celular os lançamentos da célula já enviados de qualquer aparelho.
+   Só entram os envios assinados com o código atual da célula (prova), então ninguém consegue forjar um item. */
+async function baixarHistorico(forcar){
+  if(!S.celula || !S.prova || !token()) return 0;
+  if(!forcar && S.historicoEm && Date.now() - S.historicoEm < 10*60*1000) return 0;
+  const r = await gh(REPO_ENVIOS, 'envios/' + slug(S.celula));
+  if(r.status === 404){ S.historicoEm = Date.now(); guardar(); return 0; }
+  if(!r.ok) return 0;
+  const arquivos = (await r.json()).filter(a => a.type === 'file' && /\.json$/.test(a.name)).sort((a,b) => b.name.localeCompare(a.name)).slice(0, 120);
+  S.remotos ||= {};
+  const conhecidos = new Set(S.envios.map(e => e.id));
+  let novos = 0;
+  for(const a of arquivos){
+    if(S.remotos[a.name]) continue;
+    const id = (a.name.match(/-([a-z0-9]+)\.json$/) || [])[1];
+    if(id && conhecidos.has(id)){ S.remotos[a.name] = 1; continue; }
+    try{
+      const f = await gh(REPO_ENVIOS, a.path, {raw: true}); if(!f.ok) continue;
+      const e = await f.json();
+      S.remotos[a.name] = 1;
+      if(e.celula !== S.celula || e.prova !== S.prova || conhecidos.has(e.id)) continue;
+      S.envios.push({id: e.id, celula: e.celula, rede: e.rede, prova: e.prova, mes: e.mes || (e.data||'').slice(0,7), semana: e.semana, data: e.data,
+        arreg: num(e.arreg), visit: num(e.visit), conv: num(e.conv), pd: num(e.pd), obs: e.obs || '', realizada: e.realizada !== false,
+        enviadoEm: e.enviadoEm || new Date().toISOString(), app: e.app, temFoto: !!e.foto, foto: e.foto || null, enviado: e.enviadoEm || true, daNuvem: true});
+      conhecidos.add(e.id); novos++;
+    }catch(x){}
+  }
+  S.historicoEm = Date.now(); guardar();
+  return novos;
+}
 let ocupado = false;
 async function sincronizar(manual){
   if(WEB && !S.celula){ if(navigator.onLine) await carregarAcessoWeb(); desenhar(); return; }
@@ -216,8 +246,10 @@ async function sincronizar(manual){
       else throw new Error(r.status === 404 || r.status === 401 || r.status === 403 ? 'O app não tem acesso ao servidor. Fale com a coordenação.' : 'Erro ao enviar (' + r.status + ')');
     }
     await registrarAcesso();
+    const trazidos = await baixarHistorico(manual);
     S.ultimo = Date.now(); guardar(); EST = {s: 'ok'};
-    if(manual) toast('Tudo em dia');
+    if(trazidos) toast(trazidos === 1 ? '1 lançamento trazido da nuvem' : trazidos + ' lançamentos trazidos da nuvem');
+    else if(manual) toast('Tudo em dia');
     verificarAtualizacao(manual);
   }catch(e){ EST = {s: 'erro', msg: e.message}; }
   finally{ ocupado = false; desenhar(); }
@@ -319,9 +351,9 @@ async function entrar(){
   if(!r){ el.innerHTML = '<div class="erro" style="text-align:center">Código não encontrado. Confira com a coordenação.</div>'; return; }
   S.celula = r.c.nome; S.rede = r.c.rede; S.prova = r.prova;
   if(WEB){ S.tokenWeb = r.token; S.chaveWeb = r.chave; S.lista = [{nome: r.c.nome, rede: r.c.rede, ativa: true, prova: r.prova}]; }
-  S.acessoMarca = null; guardar();
+  S.acessoMarca = null; S.historicoEm = 0; S.remotos = {}; guardar();
   toast('Pronto! Agora é só lançar as reuniões da ' + r.c.nome); VIEW = 'lancar'; desenhar();
-  registrarAcesso();
+  sincronizar(); // registra o acesso e traz o histórico da célula enviado de outros aparelhos
 }
 function sair(){ if(!confirm('Sair desta célula neste celular? Lançamentos que ainda não foram enviados continuam guardados.')) return; S.celula = null; S.prova = null; S.chaveWeb = null; S.tokenWeb = null; guardar(); desenhar(); }
 function instalado(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
