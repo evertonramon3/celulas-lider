@@ -70,9 +70,13 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 10;
+const VERSAO = 11;
 const APP = typeof window !== 'undefined' && !!window.Android;
-const WEB = !APP;
+/* O app Android público não traz nenhuma chave dentro: entra pelo código, como o site (acesso.json criptografado). */
+const TOK_APP = (() => { try{ return (APP && Android.tokenDados && Android.tokenDados()) || ''; }catch(e){ return ''; } })();
+const WEB = !APP || !TOK_APP;
+const SITE = 'https://evertonramon3.github.io/celulas-lider/';
+const APK_URL = SITE + 'app/Celulas-Lider.apk';
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
 const REPO_CODIGO = 'evertonramon3/celulas-graciloko';
 const KEY = 'celulas_lider_v1';
@@ -101,7 +105,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>el.classList.remove('show'), 2600); }
 
 /* ---------- acesso ao GitHub ---------- */
-const token = () => { try{ return APP ? ((Android.tokenDados && Android.tokenDados()) || '') : (S.tokenWeb || ''); }catch(e){ return ''; } };
+const token = () => TOK_APP || S.tokenWeb || '';
 const tokenLeitura = () => { try{ return (APP && Android.tokenLeitura) ? Android.tokenLeitura() : ''; }catch(e){ return ''; } };
 const b64e = s => btoa(unescape(encodeURIComponent(s)));
 async function gh(repo, caminho, opts = {}){
@@ -133,7 +137,7 @@ async function abrir(chaveBytes, entrada){
 }
 let ACESSO_ST = null;
 async function carregarAcessoWeb(){
-  try{ const r = await fetch('acesso.json?t=' + Date.now(), {cache: 'no-store'}); ACESSO_ST = r.status; if(r.ok){ const j = await r.json(); S.acesso = j.entradas || []; guardar(); } }catch(e){ ACESSO_ST = 0; }
+  try{ const r = await fetch((location.protocol === 'https:' ? '' : SITE) + 'acesso.json?t=' + Date.now(), {cache: 'no-store'}); ACESSO_ST = r.status; if(r.ok){ const j = await r.json(); S.acesso = j.entradas || []; guardar(); } }catch(e){ ACESSO_ST = 0; }
   return S.acesso;
 }
 
@@ -221,8 +225,16 @@ async function sincronizar(manual){
 let _verif = 0;
 async function verificarAtualizacao(forcar){
   if(!forcar && Date.now() - _verif < 5*60*1000) return; _verif = Date.now();
-  if(WEB){ try{ if(location.protocol === 'https:' && navigator.serviceWorker){ const r = await navigator.serviceWorker.getRegistration(); if(r) r.update(); } }catch(e){} return; }
-  if(!(APP && Android.atualizarPlataforma) || !tokenLeitura()) return;
+  if(!APP){ try{ if(location.protocol === 'https:' && navigator.serviceWorker){ const r = await navigator.serviceWorker.getRegistration(); if(r) r.update(); } }catch(e){} return; }
+  if(!Android.atualizarPlataforma) return;
+  if(!tokenLeitura()){ // app público: atualiza a partir do site
+    try{
+      const h = await fetch(SITE + 'index.html?t=' + Date.now(), {cache: 'no-store'}); if(!h.ok) return;
+      const html = await h.text(), m = html.match(/const VERSAO = (\d+);/);
+      if(m && +m[1] > VERSAO){ guardar(); Android.atualizarPlataforma(html); }
+    }catch(e){}
+    return;
+  }
   try{
     const r = await gh(REPO_CODIGO, 'lider/versao.txt', {raw: true}); if(!r.ok) return;
     const nova = parseInt((await r.text()).trim(), 10); if(!(nova > VERSAO)) return;
@@ -253,10 +265,10 @@ function vAcesso(){
   return `
   <h2>Bem-vindo, líder!</h2>
   <p class="sub">Digite o código de acesso que a coordenação te enviou. O app identifica a sua célula automaticamente. Você só faz isso uma vez.</p>
-  ${APP && !token() ? `<div class="notice">Este app está sem conexão configurada. Fale com a coordenação para receber a versão correta.</div>` : ''}
+
   ${WEB && !S.acesso && ACESSO_ST === 404 ? `<div class="notice">A coordenação ainda não liberou os acessos dos líderes neste app. Tente de novo mais tarde (toque em ⟳).</div>`
     : (WEB ? !S.acesso : !S.lista) ? `<div class="notice">Conecte o celular à internet na primeira vez e toque em ⟳ para o app conhecer as células.</div>` : ''}
-  ${WEB && !instalado() ? dicaInstalar() : ''}
+  ${!APP && !instalado() ? dicaInstalar() : ''}
   <div class="card">
     <label class="f" for="cod">Código de acesso</label>
     <input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Ex.: K7M2Q9" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:22px;text-align:center" oninput="aoDigitarCodigo()">
@@ -317,7 +329,7 @@ function dicaInstalar(){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   return `<div class="card" style="background:#f3f7ff;border-color:#c9d6ee"><b>📲 Instale na tela de início</b><p class="hint" style="margin:6px 0 0">${ios
     ? 'No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e depois em <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone <b>Células Líder</b>.'
-    : 'No Chrome, toque nos <b>três pontinhos</b> e em <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>). Depois abra pelo ícone <b>Células Líder</b>.'}</p></div>`;
+    : 'Baixe o app para Android no botão abaixo e instale. Ou, no Chrome, toque nos <b>três pontinhos</b> e em <b>Adicionar à tela inicial</b>.'}</p>${ios ? '' : `<a class="btn pri" href="${APK_URL}" download style="display:block;text-align:center;margin-top:10px;text-decoration:none">📥 Baixar o app para Android</a><p class="hint" style="margin:6px 0 0">Se o celular avisar sobre "fontes desconhecidas", permita a instalação para este app.</p>`}</div>`;
 }
 
 function meusDoMes(m){ return S.envios.filter(e => e.celula === S.celula && e.data.slice(0,7) === m); }
