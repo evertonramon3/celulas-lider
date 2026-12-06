@@ -1,6 +1,6 @@
 // Células Líder: funciona sem internet. A página vem da rede quando houver conexão
 // (assim as atualizações chegam na hora) e do cache quando estiver offline.
-const CACHE = 'celulas-lider-v4';
+const CACHE = 'celulas-lider-v5';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-180.png', './icone-192.png', './icone-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

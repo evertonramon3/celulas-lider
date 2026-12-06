@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 8;
+const VERSAO = 9;
 const APP = typeof window !== 'undefined' && !!window.Android;
 const WEB = !APP;
 const REPO_ENVIOS = 'evertonramon3/celulas-graciloko-envios';
@@ -449,7 +449,7 @@ function vMeus(){
   </div>
   <div class="kpis">
     <div class="kpi"><div class="l">Arregimentação</div><div class="v">${arreg}</div></div>
-    <div class="kpi"><div class="l">Média semanal</div><div class="v" style="color:${arreg/4 >= 7 ? 'var(--ok)' : 'var(--ink)'}">${fmtN(arreg/4,1)}</div></div>
+    <div class="kpi"><div class="l">Média semanal</div><div class="v" style="color:var(--ink)">${fmtN(arreg/4,1)}</div></div>
     <div class="kpi"><div class="l">Reuniões</div><div class="v">${semanas.length}</div></div>
   </div>
   <div class="card">
@@ -458,7 +458,7 @@ function vMeus(){
       <div class="grow">${e.realizada === false ? `<b>${fmtD(e.data)}</b> · <span style="color:var(--mag);font-weight:700">Não realizada</span><br><span class="hint">${esc(e.obs.slice(0, 90))}${e.obs.length > 90 ? '…' : ''}${atual ? '' : ' · substituído'}</span>` : `<b>${fmtD(e.data)}</b> · ${e.arreg} na arregimentação${e.temFoto ? ' · 📷' : ''}<br><span class="hint">${e.visit} visitante(s) · ${e.conv} conversão(ões) · R$ ${fmtN(e.pd,2)}${atual ? '' : ' · substituído'}</span>`}</div>
       ${e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
   </div>
-  <p class="hint">A média é a arregimentação do mês ÷ 4. Para entrar no ranking, a célula precisa de média 7 ou mais. Elite e pontuação são definidos pela coordenação.</p>`;
+  <p class="hint">A média é a arregimentação do mês ÷ 4. <b>Célula de Elite</b> na semana: 7 ou mais na arregimentação, pelo menos 1 visitante e Parceiro de Deus somado no mês acima de R$ 40. Cada semana de Elite vale 10 pontos no ranking.</p>`;
 }
 
 /* ---------- início ---------- */
