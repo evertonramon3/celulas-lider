@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 12;
+const VERSAO = 13;
 const APP = typeof window !== 'undefined' && !!window.Android;
 /* O app Android público não traz nenhuma chave dentro: entra pelo código, como o site (acesso.json criptografado). */
 const TOK_APP = (() => { try{ return (APP && Android.tokenDados && Android.tokenDados()) || ''; }catch(e){ return ''; } })();
@@ -247,6 +247,7 @@ async function sincronizar(manual){
     }
     await registrarAcesso();
     const trazidos = await baixarHistorico(manual);
+    await carregarOficial();
     S.ultimo = Date.now(); guardar(); EST = {s: 'ok'};
     if(trazidos) toast(trazidos === 1 ? '1 lançamento trazido da nuvem' : trazidos + ' lançamentos trazidos da nuvem');
     else if(manual) toast('Tudo em dia');
@@ -365,7 +366,31 @@ function dicaInstalar(){
 }
 
 function meusDoMes(m){ return S.envios.filter(e => e.celula === S.celula && e.data.slice(0,7) === m); }
-function vigentes(m){ const porSem = {}; meusDoMes(m).sort((a,b) => a.enviadoEm.localeCompare(b.enviadoEm)).forEach(e => porSem[e.semana] = e); return porSem; }
+/* O que vale em cada semana: o que a coordenação tem (celulas/<célula>.json, inclusive correções feitas na plataforma),
+   a não ser que o líder tenha mandado algo mais novo que a plataforma ainda não recebeu. */
+function oficiaisDoMes(m){ return ((S.oficial && S.oficial.lanc) || []).filter(l => (l.data||'').slice(0,7) === m); }
+function vigentes(m){
+  const porSem = {}; meusDoMes(m).sort((a,b) => a.enviadoEm.localeCompare(b.enviadoEm)).forEach(e => porSem[e.semana] = e);
+  oficiaisDoMes(m).forEach(o => {
+    const loc = porSem[o.semana];
+    if(!loc || o.envioId === loc.id || (o.at && o.at > Date.parse(loc.enviadoEm))){
+      porSem[o.semana] = Object.assign({}, o, {oficial: true, enviado: true, enviadoEm: loc && o.envioId === loc.id ? loc.enviadoEm : new Date(o.at || Date.parse(o.data)).toISOString(), editado: !!(loc && o.envioId === loc.id && (o.arreg !== loc.arreg || o.visit !== loc.visit || o.pd !== loc.pd || o.conv !== loc.conv))});
+    }
+  });
+  return porSem;
+}
+async function carregarOficial(){
+  if(!S.celula || !token()) return;
+  try{
+    const r = await gh(REPO_ENVIOS, 'celulas/' + slug(S.celula) + '.json', {raw: true});
+    if(!r.ok) return;
+    const d = await r.json();
+    if(d.nome !== S.celula) return;
+    S.oficial = d; S.oficialEm = Date.now();
+    if(d.rede && d.rede !== S.rede) S.rede = d.rede;
+    guardar();
+  }catch(e){}
+}
 
 function vLancar(){
   const d = hoje(); SEM = semanaDe(d);
@@ -482,7 +507,7 @@ function enviar(){
 function vMeus(){
   const v = vigentes(MES), semanas = Object.keys(v).map(Number).sort().filter(k => v[k].realizada !== false);
   const arreg = semanas.reduce((s,k) => s + v[k].arreg, 0);
-  const todos = meusDoMes(MES).sort((a,b) => b.enviadoEm.localeCompare(a.enviadoEm));
+  const atuais = Object.values(v), todos = atuais.concat(meusDoMes(MES).filter(e => !atuais.includes(e) && !atuais.some(a => a.oficial && a.envioId === e.id))).sort((a,b) => (b.semana - a.semana) || b.enviadoEm.localeCompare(a.enviadoEm));
   const [y, mm] = MES.split('-').map(Number);
   const ant = (mm===1 ? (y-1)+'-12' : y+'-'+String(mm-1).padStart(2,'0')), prox = (mm===12 ? (y+1)+'-01' : y+'-'+String(mm+1).padStart(2,'0'));
   return `
@@ -500,7 +525,8 @@ function vMeus(){
     ${todos.length ? todos.map(e => { const atual = v[e.semana] === e; return `<div class="item" style="${atual ? '' : 'opacity:.5'}">
       <div class="wk">${e.semana}ª</div>
       <div class="grow">${e.realizada === false ? `<b>${fmtD(e.data)}</b> · <span style="color:var(--mag);font-weight:700">Não realizada</span><br><span class="hint">${esc(e.obs.slice(0, 90))}${e.obs.length > 90 ? '…' : ''}${atual ? '' : ' · substituído'}</span>` : `<b>${fmtD(e.data)}</b> · ${e.arreg} na arregimentação${e.temFoto ? ' · 📷' : ''}<br><span class="hint">${e.visit} visitante(s) · ${e.conv} conversão(ões) · R$ ${fmtN(e.pd,2)}${atual ? '' : ' · substituído'}</span>`}</div>
-      ${e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
+      ${e.oficial ? (e.origem === 'coordenação' ? '<span class="pill p-ok" style="background:#ede7fb;color:#4b2aa8">Coordenação</span>' : e.editado ? '<span class="pill p-ok" style="background:#ede7fb;color:#4b2aa8">Corrigido</span>' : '<span class="pill p-ok">Recebido</span>') : e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
+  ${S.oficial ? '<p class="hint" style="margin:-4px 0 10px"><b>Recebido</b>: já está na plataforma da coordenação. <b>Corrigido</b>/<b>Coordenação</b>: valor ajustado ou lançado pela coordenação.</p>' : ''}
   </div>
   <p class="hint">A média é a arregimentação do mês ÷ 4. <b>Célula de Elite</b> na semana: 7 ou mais na arregimentação e pelo menos 1 visitante. Cada semana de Elite vale 10 pontos no ranking, desde que o Parceiro de Deus somado no mês passe de R$ 40.</p>`;
 }
