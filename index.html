@@ -70,7 +70,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--pri-soft);border
 <main id="app"></main>
 <div class="toast" id="toast"></div>
 <script>
-const VERSAO = 13;
+const VERSAO = 14;
 const APP = typeof window !== 'undefined' && !!window.Android;
 /* O app Android público não traz nenhuma chave dentro: entra pelo código, como o site (acesso.json criptografado). */
 const TOK_APP = (() => { try{ return (APP && Android.tokenDados && Android.tokenDados()) || ''; }catch(e){ return ''; } })();
@@ -528,7 +528,7 @@ function vMeus(){
       ${e.oficial ? (e.origem === 'coordenação' ? '<span class="pill p-ok" style="background:#ede7fb;color:#4b2aa8">Coordenação</span>' : e.editado ? '<span class="pill p-ok" style="background:#ede7fb;color:#4b2aa8">Corrigido</span>' : '<span class="pill p-ok">Recebido</span>') : e.enviado ? '<span class="pill p-ok">Enviado</span>' : '<span class="pill p-pend">Aguardando</span>'}</div>`; }).join('') : '<div class="empty">Nenhum lançamento neste mês.</div>'}
   ${S.oficial ? '<p class="hint" style="margin:-4px 0 10px"><b>Recebido</b>: já está na plataforma da coordenação. <b>Corrigido</b>/<b>Coordenação</b>: valor ajustado ou lançado pela coordenação.</p>' : ''}
   </div>
-  <p class="hint">A média é a arregimentação do mês ÷ 4. <b>Célula de Elite</b> na semana: 7 ou mais na arregimentação e pelo menos 1 visitante. Cada semana de Elite vale 10 pontos no ranking, desde que o Parceiro de Deus somado no mês passe de R$ 40.</p>`;
+  <p class="hint">A média é a arregimentação do mês ÷ 4. <b>Célula de Elite</b> na semana: 7 ou mais na arregimentação e pelo menos 1 visitante. Cada semana de Elite vale 10 pontos no ranking, desde que o Parceiro de Deus somado no mês seja de R$ 40 ou mais.</p>`;
 }
 
 /* ---------- início ---------- */
